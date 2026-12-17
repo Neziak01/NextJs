@@ -7,6 +7,10 @@ export async function POST() {
   if ((await getState()).meetingRunning) {
     return Response.json({ error: "Réunion en cours" }, { status: 409 });
   }
-  await resetState();
-  return Response.json({ ok: true });
+  try {
+    await resetState();
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+  }
 }

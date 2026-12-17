@@ -50,7 +50,6 @@ export interface State {
   actions: PendingAction[];
   costs: CostEntry[];
   meetingRunning: boolean;
-  meetingStartedAt?: string;
   meetingCount: number;
 }
 
@@ -63,9 +62,3 @@ export interface Metrics {
   modeDemo: { shopify: boolean; meta: boolean };
 }
 
-export type MeetingEvent =
-  | { type: "agent_start"; agent: AgentId }
-  | { type: "tool"; agent: AgentId; name: string }
-  | { type: "message"; message: RoomMessage }
-  | { type: "error"; error: string }
-  | { type: "done" };

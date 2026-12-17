@@ -1,4 +1,4 @@
-import { getState } from "@/lib/store";
+import { getState, storageMissing } from "@/lib/store";
 import { computeMetrics, BUDGET_JOUR, BUDGET_TOTAL, PLAFOND_IA } from "@/lib/metrics";
 import { AGENTS } from "@/lib/agents";
 
@@ -12,6 +12,8 @@ export async function GET() {
     messages: s.messages.slice(-300),
     actions: s.actions,
     meetingRunning: s.meetingRunning,
+    storageMissing,
+    claudeMissing: !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN,
     metrics,
     limites: { budgetTotalEur: BUDGET_TOTAL, budgetJourEur: BUDGET_JOUR, plafondIaUsd: PLAFOND_IA },
     agents: AGENTS.map(({ id, nom, poste, couleur, model }) => ({

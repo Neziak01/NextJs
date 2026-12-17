@@ -1,86 +1,66 @@
-import { randomUUID } from "crypto";
-import { AGENTS, AGENT_BY_ID } from "./agents";
+import { AGENTS, AGENT_BY_ID, type AgentDef } from "./agents";
 import { agentTurn } from "./agentTurn";
-import { addMessage, getState, update } from "./store";
+import { addMessage, getState, lockMeeting, unlockMeeting } from "./store";
 import { aiCost, PLAFOND_IA } from "./metrics";
-import type { MeetingEvent } from "./types";
+import type { AgentId, RoomMessage } from "./types";
 
-/**
- * Une réunion : Karim ouvre, chacun parle à son tour, Karim tranche.
- * Les messages sont enregistrés au fil de l'eau et envoyés au navigateur.
+/*
+ * Une réunion = une suite de tours de parole.
+ * Le navigateur appelle les tours un par un : chaque appel reste court,
+ * ce qui marche sur un hébergement serverless (Vercel).
  */
-export async function runMeeting(sujet: string, emit: (e: MeetingEvent) => void): Promise<void> {
-  const started = await update((s) => {
-    // Verrou considéré comme mort après 30 min (serveur coupé en pleine réunion).
-    const stale = s.meetingStartedAt && Date.now() - Date.parse(s.meetingStartedAt) > 30 * 60_000;
-    if (s.meetingRunning && !stale) return false;
-    s.meetingRunning = true;
-    s.meetingStartedAt = new Date().toISOString();
-    s.meetingCount += 1;
-    return true;
-  });
-  if (!started) {
-    emit({ type: "error", error: "Une réunion est déjà en cours." });
-    return;
-  }
 
-  const meetingId = randomUUID();
-  try {
-    const s0 = await getState();
-    if (aiCost(s0) >= PLAFOND_IA) {
-      emit({ type: "error", error: `Plafond de coût IA atteint (${PLAFOND_IA} $). Augmente PLAFOND_COUT_IA_USD.` });
-      return;
-    }
+interface Step {
+  agent: AgentDef;
+  consigne: (sujet: string) => string;
+}
 
-    const sys = await addMessage(
-      "systeme",
-      `Réunion n°${s0.meetingCount}${sujet ? ` — sujet : ${sujet}` : ""}`,
-      meetingId,
-    );
-    emit({ type: "message", message: sys });
+const STEPS: Step[] = [
+  {
+    agent: AGENT_BY_ID.karim,
+    consigne: (sujet) =>
+      `Tu ouvres la réunion. Consulte le tableau de bord, puis donne l'état des lieux et l'ordre du jour.${
+        sujet ? ` Le patron a fixé ce sujet : « ${sujet} ».` : ""
+      }`,
+  },
+  ...AGENTS.filter((a) => a.id !== "karim").map((agent) => ({
+    agent,
+    consigne: () =>
+      "C'est ton tour de parole. Utilise tes outils si besoin, propose des actions concrètes via proposer_action si c'est utile, et réagis à ce qu'ont dit les autres (accord ou désaccord argumenté).",
+  })),
+  {
+    agent: AGENT_BY_ID.karim,
+    consigne: () =>
+      "Tu clos la réunion. Tranche les désaccords. Liste 1 à 3 décisions avec qui fait quoi. Rappelle les actions en attente de validation du patron.",
+  },
+];
 
-    const karim = AGENT_BY_ID.karim;
-    const ordre = [
-      {
-        agent: karim,
-        consigne: `Tu ouvres la réunion. Consulte le tableau de bord, puis donne l'état des lieux et l'ordre du jour.${
-          sujet ? ` Le patron a fixé ce sujet : « ${sujet} ».` : ""
-        }`,
-      },
-      ...AGENTS.filter((a) => a.id !== "karim").map((a) => ({
-        agent: a,
-        consigne:
-          "C'est ton tour de parole. Utilise tes outils si besoin, propose des actions concrètes via proposer_action si c'est utile, et réagis à ce qu'ont dit les autres (accord ou désaccord argumenté).",
-      })),
-      {
-        agent: karim,
-        consigne:
-          "Tu clos la réunion. Tranche les désaccords. Liste 1 à 3 décisions avec qui fait quoi. Rappelle les actions en attente de validation du patron.",
-      },
-    ];
+export const MEETING_PLAN: AgentId[] = STEPS.map((s) => s.agent.id);
 
-    for (const step of ordre) {
-      emit({ type: "agent_start", agent: step.agent.id });
-      const room = (await getState()).messages;
-      const text = await agentTurn(step.agent, room, step.consigne, (name) =>
-        emit({ type: "tool", agent: step.agent.id, name }),
-      );
-      const msg = await addMessage(step.agent.id, text, meetingId);
-      emit({ type: "message", message: msg });
+async function checkBudgetIa() {
+  const cost = aiCost(await getState());
+  if (cost >= PLAFOND_IA) throw new Error(`Plafond de coût IA atteint (${PLAFOND_IA} $). Augmente PLAFOND_COUT_IA_USD.`);
+}
 
-      if (aiCost(await getState()) >= PLAFOND_IA) {
-        const stop = await addMessage("systeme", "Plafond de coût IA atteint : réunion interrompue.", meetingId);
-        emit({ type: "message", message: stop });
-        break;
-      }
-    }
-  } catch (e) {
-    emit({ type: "error", error: String(e) });
-    await addMessage("systeme", `Réunion interrompue : ${String(e)}`, meetingId);
-  } finally {
-    await update((s) => {
-      s.meetingRunning = false;
-    });
-    emit({ type: "done" });
-  }
+export async function startMeeting(sujet: string): Promise<{ meetingId: string; plan: AgentId[]; message: RoomMessage }> {
+  await checkBudgetIa();
+  const n = await lockMeeting();
+  if (n === null) throw new Error("Une réunion est déjà en cours.");
+  const meetingId = `reunion-${n}`;
+  const message = await addMessage("systeme", `Réunion n°${n}${sujet ? ` — sujet : ${sujet}` : ""}`, meetingId);
+  return { meetingId, plan: MEETING_PLAN, message };
+}
+
+export async function runStep(meetingId: string, index: number, sujet: string): Promise<RoomMessage> {
+  const step = STEPS[index];
+  if (!step) throw new Error("Étape inconnue");
+  await checkBudgetIa();
+  const room = (await getState()).messages;
+  const text = await agentTurn(step.agent, room, step.consigne(sujet));
+  return addMessage(step.agent.id, text, meetingId);
+}
+
+export async function endMeeting(meetingId: string, error?: string): Promise<void> {
+  if (error) await addMessage("systeme", `Réunion interrompue : ${error}`, meetingId);
+  await unlockMeeting();
 }

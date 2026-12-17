@@ -1,4 +1,4 @@
-import { addMessage, getState, update } from "./store";
+import { addMessage, claimAction, getAction, saveAction } from "./store";
 import { updateProductDescription } from "./integrations/shopify";
 import { setCampaignDailyBudget, setCampaignStatus } from "./integrations/meta";
 import { computeMetrics, BUDGET_JOUR } from "./metrics";
@@ -36,10 +36,9 @@ async function execute(a: PendingAction): Promise<string> {
 }
 
 export async function decide(id: string, decision: "approuver" | "refuser"): Promise<PendingAction> {
-  const s = await getState();
-  const a = s.actions.find((x) => x.id === id);
+  const a = await getAction(id);
   if (!a) throw new Error("Action introuvable");
-  if (a.status !== "en_attente") throw new Error("Action déjà traitée");
+  if (a.status !== "en_attente" || !(await claimAction(id))) throw new Error("Action déjà traitée");
 
   let status: PendingAction["status"] = decision === "refuser" ? "refusee" : "approuvee";
   let result: string | undefined;
@@ -53,13 +52,8 @@ export async function decide(id: string, decision: "approuver" | "refuser"): Pro
     }
   }
 
-  const updated = await update((st) => {
-    const x = st.actions.find((y) => y.id === id)!;
-    x.status = status;
-    x.result = result;
-    x.decidedAt = new Date().toISOString();
-    return { ...x };
-  });
+  const updated: PendingAction = { ...a, status, result, decidedAt: new Date().toISOString() };
+  await saveAction(updated);
 
   const qui = AGENT_BY_ID[a.proposedBy].nom;
   const verbe = { refusee: "refusé", executee: "approuvé et exécuté", echec: "approuvé mais en échec", approuvee: "approuvé", en_attente: "" }[status];

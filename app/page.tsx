@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AgentId, MeetingEvent, Metrics, PendingAction, RoomMessage } from "@/lib/types";
+import type { AgentId, Metrics, PendingAction, RoomMessage } from "@/lib/types";
 
 interface AgentView {
   id: AgentId;
@@ -16,6 +16,8 @@ interface StateView {
   messages: RoomMessage[];
   actions: PendingAction[];
   meetingRunning: boolean;
+  storageMissing: boolean;
+  claudeMissing: boolean;
   metrics: Metrics & { erreurs: string[] };
   limites: { budgetTotalEur: number; budgetJourEur: number; plafondIaUsd: number };
   agents: AgentView[];
@@ -46,7 +48,7 @@ const STATUS_LABEL: Record<PendingAction["status"], string> = {
 
 export default function Bureau() {
   const [state, setState] = useState<StateView | null>(null);
-  const [speaking, setSpeaking] = useState<{ agent: AgentId; tool?: string } | null>(null);
+  const [speaking, setSpeaking] = useState<{ agent: AgentId } | null>(null);
   const [sujet, setSujet] = useState("");
   const [text, setText] = useState("");
   const [to, setTo] = useState<AgentId | "">("");
@@ -70,39 +72,46 @@ export default function Bureau() {
     feedRef.current?.scrollTo({ top: feedRef.current.scrollHeight, behavior: "smooth" });
   }, [count]);
 
+  async function post(url: string, body: unknown) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `Erreur ${r.status}`);
+    return j;
+  }
+
+  const addLocal = (message: RoomMessage) =>
+    setState((s) => (s ? { ...s, messages: [...s.messages, message] } : s));
+
+  // La réunion avance tour par tour : un appel serveur par agent.
   async function lancerReunion() {
     setError("");
     setBusy(true);
+    let meetingId = "";
     try {
-      const r = await fetch("/api/meeting", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sujet }),
-      });
-      const reader = r.body!.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const e = JSON.parse(line) as MeetingEvent;
-          if (e.type === "agent_start") setSpeaking({ agent: e.agent });
-          if (e.type === "tool") setSpeaking({ agent: e.agent, tool: e.name });
-          if (e.type === "message") {
-            setSpeaking(null);
-            setState((s) => (s ? { ...s, messages: [...s.messages, e.message] } : s));
-          }
-          if (e.type === "error") setError(e.error);
-        }
+      const start = (await post("/api/meeting/start", { sujet })) as {
+        meetingId: string;
+        plan: AgentId[];
+        message: RoomMessage;
+      };
+      meetingId = start.meetingId;
+      addLocal(start.message);
+      for (let i = 0; i < start.plan.length; i++) {
+        setSpeaking({ agent: start.plan[i] });
+        const { message } = (await post("/api/meeting/step", { meetingId, index: i, sujet })) as {
+          message: RoomMessage;
+        };
+        addLocal(message);
       }
+      await post("/api/meeting/end", { meetingId });
       setSujet("");
     } catch (e) {
-      setError(String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(msg);
+      if (meetingId) await post("/api/meeting/end", { meetingId, error: msg }).catch(() => {});
     } finally {
       setSpeaking(null);
       setBusy(false);
@@ -187,6 +196,15 @@ export default function Bureau() {
         </div>
       </header>
 
+      {state.storageMissing && (
+        <div className="banner">
+          Base de données manquante : ajoute Upstash Redis au projet Vercel (Storage → Upstash), puis redéploie.
+        </div>
+      )}
+      {state.claudeMissing && (
+        <div className="banner">Clé Claude manquante : ajoute ANTHROPIC_API_KEY dans les variables, puis redéploie.</div>
+      )}
+
       <div className="cols">
         <aside className="col">
           <h2>Équipe</h2>
@@ -202,7 +220,7 @@ export default function Bureau() {
                   {a.model.includes("haiku") ? "Haiku" : "Opus"} · {usd(a.coutUsd)}
                 </div>
                 {speaking?.agent === a.id && (
-                  <div className="typing">{speaking.tool ? `utilise ${speaking.tool}…` : "réfléchit…"}</div>
+                  <div className="typing">réfléchit…</div>
                 )}
               </div>
             </div>

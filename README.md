@@ -51,8 +51,21 @@ Sans Shopify ni Meta, l'app tourne en **mode démo** avec des données fictives.
 3. Remplir `META_ACCESS_TOKEN` et `META_AD_ACCOUNT_ID` (format `act_123…`).
 4. Le changement de budget marche si le budget est défini au niveau campagne.
 
+## Mettre en ligne (Vercel)
+
+1. Projet Vercel relié à ce dépôt GitHub.
+2. Storage → ajouter **Upstash Redis** (gratuit) et le connecter au projet. Les variables `KV_REST_API_*` arrivent toutes seules.
+3. Variables : `ANTHROPIC_API_KEY`, `APP_PASSWORD`, et si besoin les clés Shopify / Meta.
+4. Redéployer.
+
+Sécurité en ligne :
+- Tout le site demande le mot de passe `APP_PASSWORD` (identifiant au choix).
+- Sans `APP_PASSWORD`, le site refuse tout accès.
+- Sans base Redis, les réunions sont bloquées (rien ne serait sauvegardé).
+- Les réunions avancent un agent à la fois : chaque appel reste sous la limite de temps de Vercel.
+
 ## Limites connues
 
-- Les données sont stockées dans `data/state.json` : parfait en local, pas sur un hébergement serverless (Vercel). Il faudra une base de données pour déployer.
+- En local, les données sont dans `data/state.json`. En ligne, dans Upstash Redis.
 - Les agents ne peuvent pas passer commande : teste toi-même ton tunnel d'achat sur mobile.
 - Sans pixel Meta bien installé, les agents pilotent à l'aveugle.
