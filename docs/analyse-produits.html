@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse produits à lancer</title>
+<meta name="claude:search" content="Analyse de produits e-commerce à lancer en France, avec un classement de six idées notées, un calculateur de rentabilité publicitaire (coût par achat, marge, seuil de rentabilité) et un plan de test sur 30 jours. Ressemble à un rapport de cabinet avec graphiques en barres, tableaux et règles de décision.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--paper:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e6f4f8);--mute:light-dark(#3f5f6b,#9fc0cb);--line:light-dark(#b9dbe6,#1c4a5a);--hot:#ff2e7e;--bar:light-dark(#06222e,#bfe6f2);--ok:light-dark(#0f7a4f,#4fd69b);--bad:light-dark(#b3123f,#ff7aa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.paper{background:var(--paper)}
+.ink{background:light-dark(#06222e,#031820);color:#e6f4f8}
+.ink .mute{color:#9fc0cb}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--paper);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--hot);outline:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.verdict{font-size:18px}
+.verdict b{color:var(--hot)}
+ul.todo{padding-left:1.1em;margin:0 0 1em}ul.todo li{margin:.3em 0}
+.rank{background:var(--paper);border-radius:14px;padding:20px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:9px 0}
+.row .lab{font-size:15px}
+.track{height:22px;background:light-dark(#eaf6fa,#123d4c);border-radius:6px;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:6px}
+.row.top .fill{background:var(--hot)}
+.row .v{font:700 16px "Space Grotesk",sans-serif;text-align:right}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.fig{font:700 clamp(30px,4vw,44px)/1 "Space Grotesk",sans-serif;margin:.15em 0}
+.card{background:var(--paper);border-radius:14px;padding:18px}
+.ink .card{background:#0b2f3d}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;align-items:end}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input[type=number],select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:20px;height:20px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stack-bar{display:flex;height:46px;border-radius:10px;overflow:hidden;margin:10px 0 6px}
+.stack-bar div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.out .card{border:1px solid var(--line)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.pick .card h3{font-size:22px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--hot);color:#fff;margin-bottom:8px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:6px 14px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;counter-reset:s}
+.steps .card h3::before{counter-increment:s;content:"Semaine " counter(s);display:block;font-size:14px;color:var(--hot);margin-bottom:4px}
+.rules li{margin:.45em 0}
+.src li{margin:.3em 0;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:860px){.hero,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.6em}.fields,.out{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.fill,.stack-bar div{transition:width .35s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in hero">
+    <div>
+      <h1>Lance une fontaine à eau sans fil pour chat, vendue avec ses filtres</h1>
+      <p class="verdict">C'est l'idée la plus solide des six étudiées : <b>énorme marché</b> (39 % des foyers français ont un chat), <b>prix d'ancrage haut</b> en animalerie (80 à 90 €), et des <b>filtres à racheter</b> qui rentabilisent la pub sur la durée. Plan B à tester en parallèle : l'aspirateur anti-acariens UV, déjà prouvé sur TikTok Shop France.</p>
+      <ul class="todo">
+        <li>Commande 2 échantillons depuis un entrepôt en Europe, et teste-les toi-même.</li>
+        <li>Fais tes calculs avec le calculateur ci-dessous avant de dépenser 1 € en pub.</li>
+        <li>Règle l'administratif avant de vendre : statut, IDU déchets électriques, mentions de sécurité produit.</li>
+        <li>Teste 7 jours à 20 €/jour, avec des règles d'arrêt écrites à l'avance.</li>
+      </ul>
+    </div>
+    <div class="rank" aria-label="Classement des six idées">
+      <h3>Note sur 100, selon 7 critères</h3>
+      <div id="rank"></div>
+      <p class="small mute" style="margin:10px 0 0">Notes = mon jugement, à partir des données sourcées en bas de page. Détail des critères plus bas.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#marche">Le marché</a><a href="#calcul">Calculateur</a><a href="#idees">Les 6 idées</a><a href="#top2">Les 2 à tester</a><a href="#eviter">À éviter</a><a href="#legal">Obligations</a><a href="#strategie">Idées fortes</a><a href="#plan">Plan 30 jours</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band ink" id="marche">
+  <div class="in">
+    <h2>Le vrai obstacle : un achat via Meta coûte environ 30 à 40 €</h2>
+    <p class="mute">C'est là que tu avais lâché. Un produit à 20 € ne peut pas payer ça. Il faut un panier d'au moins 50 à 60 €, ou des clients qui rachètent.</p>
+    <div class="grid3">
+      <div class="card"><div class="mute small">Coût pour 1 000 affichages Meta en France</div><div class="fig">≈ 7 à 7,5 €</div><div class="small mute">+ 3 % de taxe Meta sur la France. Selon les sources : 6,95 $ à 7,46 €.</div></div>
+      <div class="card"><div class="mute small">Coût médian d'un achat via Meta (monde, e-commerce)</div><div class="fig">≈ 39 $</div><div class="small mute">Pas de chiffre fiable pour la France seule. On l'estime avec le calculateur.</div></div>
+      <div class="card"><div class="mute small">Panier moyen top 100 TikTok Shop France (été 2026)</div><div class="fig">41,78 €</div><div class="small mute">79 % des ventes viennent de vidéos, souvent de créateurs affiliés.</div></div>
+    </div>
+    <h3 style="margin-top:28px">Ce qui se vend sur TikTok Shop France (top 100, 28 juillet – 26 août 2026)</h3>
+    <div id="cats"></div>
+    <p class="small mute">Part du chiffre d'affaires du top 100, avec panier moyen. Source : Lengow, données Kalodata (estimations).</p>
+  </div>
+</section>
+
+<section class="band paper" id="calcul">
+  <div class="in">
+    <h2>Calcule si un produit peut payer sa pub</h2>
+    <p class="mute">Choisis un produit ou entre tes propres chiffres. Le coût par achat est estimé ainsi : coût des 1 000 affichages ÷ (1 000 × taux de clic × taux de conversion).</p>
+    <div class="presets" id="presets"></div>
+    <div class="calc">
+      <form class="fields" id="f" onsubmit="return false">
+        <div><label for="prix">Prix de vente (€)</label><input id="prix" type="number" step="0.1" min="0" value="59.9"></div>
+        <div><label for="cout">Coût produit (€)</label><input id="cout" type="number" step="0.1" min="0" value="16"></div>
+        <div><label for="liv">Livraison au client (€)</label><input id="liv" type="number" step="0.1" min="0" value="6"></div>
+        <div><label for="cpm">Coût pour 1 000 affichages (€)</label><input id="cpm" type="number" step="0.1" min="0" value="7.7"></div>
+        <div><label for="ctr">Taux de clic (%)</label><input id="ctr" type="number" step="0.1" min="0" value="1.2"></div>
+        <div><label for="cvr">Taux de conversion du site (%)</label><input id="cvr" type="number" step="0.1" min="0" value="2"></div>
+        <div><label for="rachat">Rachats par client sur 1 an (€ de marge)</label><input id="rachat" type="number" step="0.5" min="0" value="12"></div>
+        <div><label class="chk" for="tva"><input id="tva" type="checkbox"> Je facture la TVA (20 %)</label></div>
+      </form>
+      <div>
+        <div class="stack-bar" id="bar" aria-hidden="true"></div>
+        <div class="legend" id="leg"></div>
+        <div class="out" id="out"></div>
+        <p class="small mute" style="margin-top:12px">Frais de paiement comptés à environ 2 % + 0,25 € par commande. Coûts produit = estimations à vérifier chez le fournisseur. Micro-entreprise en franchise de TVA : laisse la case décochée, mais vérifie ton seuil.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="idees">
+  <div class="in">
+    <h2>Six idées notées sur les mêmes critères</h2>
+    <p class="mute">Poids : demande prouvée 25, marge 20, effet vidéo 15, rachat 15, logistique 10, risque réglementaire 10, concurrence 5. Chaque critère est noté de 1 à 5.</p>
+    <div class="tbl">
+      <table class="stack">
+        <thead><tr><th>Produit</th><th>Prix conseillé</th><th>Pourquoi oui</th><th>Pourquoi non</th><th>Note</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band paper" id="top2">
+  <div class="in">
+    <h2>Les deux produits à tester, prêts à lancer</h2>
+    <div class="pick">
+      <div class="card" style="background:var(--bg)">
+        <span class="tag">Produit n°1</span>
+        <h3>Fontaine à eau sans fil pour chat</h3>
+        <dl>
+          <dt>Problème</dt><dd>Les chats préfèrent souvent l'eau qui coule à un bol. Les fontaines classiques doivent rester près d'une prise.</dd>
+          <dt>Offre</dt><dd>Fontaine + 6 filtres à 59,90 €. Filtres seuls en recharge (abonnement possible).</dd>
+          <dt>Ancrage prix</dt><dd>Modèles sans fil vendus 79,95 € (Truffaut) et 89,99 € (PetSafe) en France.</dd>
+          <dt>Coût estimé</dt><dd>Usine : dès environ 4 $ l'échantillon (modèle basique). Compte 15 à 20 € livré depuis un entrepôt européen, à vérifier.</dd>
+          <dt>Angles pub</dt><dd>« Ton chat boit enfin » (avant/après du bol). « Pose-la où tu veux, sans fil ». « Se déclenche seulement quand il approche : silencieuse la nuit ».</dd>
+          <dt>Vidéos</dt><dd>Ton chat ou celui d'un ami qui découvre la fontaine. Les 2 premières secondes : le chat qui s'approche et l'eau qui démarre.</dd>
+          <dt>Fiche produit</dt><dd>Autonomie, capacité, bruit, nettoyage, filtres inclus, livraison 3 à 5 jours, retour 30 jours.</dd>
+          <dt>Risques</dt><dd>Pompes ou capteurs défectueux selon les avis clients : teste l'échantillon plusieurs jours. Batterie : déchets électriques et piles à déclarer.</dd>
+        </dl>
+      </div>
+      <div class="card" style="background:var(--bg)">
+        <span class="tag" style="background:var(--ink);color:var(--paper)">Produit n°2</span>
+        <h3>Aspirateur anti-acariens UV pour matelas</h3>
+        <dl>
+          <dt>Problème</dt><dd>Poussière et acariens dans le lit, le canapé, les peluches. Environ 3,4 millions de Français se disent allergiques aux acariens (enquête 2007).</dd>
+          <dt>Preuve</dt><dd>Un modèle sans marque : 43 074 € de ventes en 30 jours sur TikTok Shop France (été 2026).</dd>
+          <dt>Offre</dt><dd>Aspirateur + filtre de rechange à 59,90 €. Lot de 2 à 99 € (« un pour chez toi, un pour tes parents »).</dd>
+          <dt>Coût estimé</dt><dd>Usine : environ 8 à 30 $ selon puissance et quantité. Compte 18 à 25 € livré, à vérifier.</dd>
+          <dt>Angles pub</dt><dd>Le bac plein après un passage sur un matelas « propre ». Changement de draps du dimanche. Chambre de bébé.</dd>
+          <dt>À ne pas dire</dt><dd>« Soigne l'allergie » ou « tue 99,9 % des bactéries » sans preuve : allégations de santé interdites.</dd>
+          <dt>Risques</dt><dd>Concurrence forte sur TikTok. Panier juste au seuil de rentabilité sur Meta : la vente en lot est indispensable.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="eviter">
+  <div class="in">
+    <h2>À éviter, même si ça se vend bien</h2>
+    <div class="grid3" id="avoid"></div>
+  </div>
+</section>
+
+<section class="band ink" id="legal">
+  <div class="in">
+    <h2>Les obligations à régler avant la première vente</h2>
+    <p class="mute">Ce sont les points où les débutants en dropshipping se font bloquer ou sanctionner. Vérifie chaque point sur le site officiel cité.</p>
+    <div class="grid3" id="legalgrid"></div>
+  </div>
+</section>
+
+<section class="band paper" id="strategie">
+  <div class="in">
+    <h2>Cinq idées fortes pour ne pas refaire la même erreur</h2>
+    <div class="grid3" id="ideas"></div>
+  </div>
+</section>
+
+<section class="band" id="plan">
+  <div class="in">
+    <h2>Plan sur 30 jours, budget de départ d'environ 300 à 500 €</h2>
+    <div class="steps" id="steps"></div>
+    <h3 style="margin-top:28px">Règles d'arrêt, à écrire avant de lancer</h3>
+    <ol class="rules" id="rules"></ol>
+  </div>
+</section>
+
+<section class="band paper" id="sources">
+  <div class="in">
+    <h2>Sources</h2>
+    <p class="mute small">Beaucoup de chiffres viennent de blogs d'outils ou de prestataires, qui ont un intérêt commercial. Les prix fournisseurs varient beaucoup : demande un devis avant de fixer ton prix.</p>
+    <ul class="src" id="src"></ul>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const W={dem:25,marge:20,video:15,rachat:15,logi:10,regle:10,conc:5};
+const P=[
+ {id:"fontaine",nom:"Fontaine sans fil pour chat",prix:"59,90 € (avec 6 filtres)",oui:"39 % des foyers ont un chat. Prix animalerie 80–90 €. Filtres à racheter.",non:"Qualité des pompes inégale. Concurrence correcte.",s:{dem:4,marge:4,video:4,rachat:5,logi:4,regle:3,conc:3},c:{prix:59.9,cout:16,liv:6,rachat:12}},
+ {id:"acariens",nom:"Aspirateur anti-acariens UV",prix:"59,90 € (99 € les 2)",oui:"Prouvé sur TikTok Shop France. Vidéo très parlante (le bac plein).",non:"Très concurrencé. Peu de rachat. Allégations santé interdites.",s:{dem:5,marge:3,video:5,rachat:2,logi:4,regle:3,conc:2},c:{prix:59.9,cout:20,liv:6,rachat:4}},
+ {id:"brosse",nom:"Brosse de nettoyage électrique",prix:"44,90 €",oui:"Entretien maison = 17,6 % des ventes du top 100 TikTok France. Vidéos très satisfaisantes.",non:"Très copiée. Panier un peu bas pour Meta.",s:{dem:4,marge:3,video:5,rachat:2,logi:4,regle:3,conc:2},c:{prix:44.9,cout:13,liv:5,rachat:4}},
+ {id:"defroisseur",nom:"Défroisseur vapeur portable",prix:"39,90 €",oui:"Marques présentes dans le top 100 TikTok France.",non:"Vendu 13 à 24 $ ailleurs : marge écrasée, marché saturé.",s:{dem:4,marge:2,video:4,rachat:1,logi:5,regle:3,conc:1},c:{prix:39.9,cout:12,liv:5,rachat:0}},
+ {id:"aube",nom:"Réveil simulateur d'aube",prix:"44,90 €",oui:"Matins sombres de l'hiver. Idée cadeau. Léger à expédier.",non:"Philips domine. Saison courte. Peu de rachat.",s:{dem:3,marge:3,video:3,rachat:1,logi:5,regle:3,conc:3},c:{prix:44.9,cout:12,liv:5,rachat:0}},
+ {id:"sechoir",nom:"Séchoir à linge chauffant",prix:"89 €",oui:"Gros panier. Ruée prouvée au Royaume-Uni en hiver.",non:"Encombrant, livraison chère. Pas de preuve en France. Saison finie en mars.",s:{dem:3,marge:4,video:3,rachat:1,logi:2,regle:3,conc:4},c:{prix:89,cout:35,liv:12,rachat:0}}
+];
+const score=p=>Math.round(Object.keys(W).reduce((t,k)=>t+W[k]*p.s[k]/5,0));
+P.forEach(p=>p.score=score(p));
+P.sort((a,b)=>b.score-a.score);
+
+$("rank").innerHTML=P.map((p,i)=>`<div class="row${i===0?" top":""}"><div class="lab">${esc(p.nom)}</div><div class="track"><div class="fill" style="width:${p.score}%"></div></div><div class="v">${p.score}</div></div>`).join("");
+
+const CATS=[["Beauté & soin",28.1,24.53],["Entretien de la maison",17.6,60.44],["Téléphonie & électronique",12.4,116.21],["Meuble & literie",11.1,95.95],["Cuisine & petit électroménager",9.6,122.25],["Mode & accessoires",8.5,27.21],["Sport & fitness",4.0,81.18],["Auto, outillage & jardin",3.7,40.11],["Maison & déco",2.7,23.84],["Compléments & bien-être",1.9,20.96]];
+const eur=n=>n.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+$("cats").innerHTML=CATS.map(([n,s,b])=>`<div class="row${n.startsWith("Entretien")?" top":""}"><div class="lab">${n}<div class="small mute">panier ${eur(b)}</div></div><div class="track"><div class="fill" style="width:${s/28.1*100}%;${n.startsWith("Entretien")?"":"background:#bfe6f2"}"></div></div><div class="v">${String(s).replace(".",",")}%</div></div>`).join("");
+
+$("tbody").innerHTML=P.map(p=>`<tr><td><b>${esc(p.nom)}</b></td><td>${esc(p.prix)}</td><td>${esc(p.oui)}</td><td>${esc(p.non)}</td><td class="n"><b>${p.score}</b>/100</td></tr>`).join("");
+
+// Calculateur
+const F=["prix","cout","liv","cpm","ctr","cvr","rachat"];
+$("presets").innerHTML=P.map(p=>`<button type="button" data-p="${p.id}" aria-pressed="false">${esc(p.nom)}</button>`).join("");
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+function calc(){
+  const prix=num("prix"),cout=num("cout"),liv=num("liv"),cpm=num("cpm"),ctr=num("ctr")/100,cvr=num("cvr")/100,rachat=num("rachat");
+  const tva=$("tva").checked?prix-prix/1.2:0;
+  const frais=prix*0.02+0.25;
+  const marge=prix-tva-cout-liv-frais;
+  const cpa=ctr>0&&cvr>0?cpm/(1000*ctr*cvr):Infinity;
+  const profit=marge-cpa;
+  const roas=marge>0?prix/marge:Infinity;
+  const parts=[["Coût produit",cout,"#2b6f86"],["Livraison",liv,"#4b8ea5"],["Frais paiement",frais,"#7aaebf"],["TVA",tva,"#9aa9b0"],["Pub (coût par achat)",Math.min(cpa,prix),"#06222e"],["Bénéfice",Math.max(profit,0),"#ff2e7e"]].filter(x=>x[1]>0.005);
+  const tot=Math.max(prix,parts.reduce((t,x)=>t+x[1],0));
+  $("bar").innerHTML=parts.map(([n,v,c])=>`<div style="width:${v/tot*100}%;background:${c}" title="${n}">${v/tot>0.12?eur(v):""}</div>`).join("");
+  $("leg").innerHTML=parts.map(([n,v,c])=>`<span style="--c:${c}">${n} ${eur(v)}</span>`).join("");
+  const cls=v=>v>=0?"pos":"neg";
+  const sell=profit>0?Math.ceil(140/profit):null;
+  $("out").innerHTML=[
+   ["Marge avant pub",eur(marge),cls(marge),"ce qu'il reste pour payer la pub"],
+   ["Coût par achat estimé",isFinite(cpa)?eur(cpa):"—","","avec tes taux de clic et de conversion"],
+   ["Bénéfice par 1re commande",isFinite(profit)?eur(profit):"—",cls(profit),profit<0?"perte : il faut un meilleur taux de conversion, un lot ou des rachats":"positif dès la première commande"],
+   ["Bénéfice avec les rachats (1 an)",isFinite(profit)?eur(profit+rachat):"—",cls(profit+rachat),"marge des recharges, filtres, 2e achat"],
+   ["ROAS minimum",isFinite(roas)?roas.toLocaleString("fr-FR",{maximumFractionDigits:2}):"—","","chiffre d'affaires ÷ pub en dessous duquel tu perds de l'argent"],
+   ["Commandes pour rembourser 140 € de test",sell?String(sell):"jamais à ce rythme",sell?"":"neg","7 jours à 20 €/jour"]
+  ].map(([k,v,c,h])=>`<div class="card"><div class="small mute">${k}</div><div class="fig ${c}" style="font-size:28px">${v}</div><div class="small mute">${h}</div></div>`).join("");
+}
+document.querySelectorAll("#presets button").forEach(b=>b.addEventListener("click",()=>{
+  const p=P.find(x=>x.id===b.dataset.p);
+  for(const k of ["prix","cout","liv","rachat"]){const e=$(k);e.value=p.c[k];e.dispatchEvent(new Event("input",{bubbles:true}));}
+  document.querySelectorAll("#presets button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+  calc();
+}));
+$("f").addEventListener("input",calc);
+calc();
+
+const AV=[
+ ["Bandes de blanchiment dentaire","Top ventes TikTok, mais au-delà de 0,1 % de peroxyde d'hydrogène, la vente au grand public est interdite dans l'UE. Les produits sérieux restent réservés aux dentistes."],
+ ["Compléments alimentaires","Allégations santé très encadrées et déclaration obligatoire. Un seul mot de trop dans la pub peut faire bloquer ton compte Meta."],
+ ["Produits personnalisés","La leçon de la vidéo : 1 600 visiteurs pour 1 vente, parce que le client devait écrire son texte sur mobile."],
+ ["Gadgets à moins de 25 €","Avec un achat qui coûte environ 30 € en pub Meta, tu perds de l'argent à chaque commande."],
+ ["Gros électroménager de marque","Ninja, Dreame, Shark dominent le classement. Impossible de rivaliser en prix et en confiance."],
+ ["Cosmétiques et soins","Catégorie n°1 sur TikTok, mais il faut un dossier produit, une personne responsable dans l'UE et une notification. Pas pour démarrer."]
+];
+$("avoid").innerHTML=AV.map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="small" style="margin:0">${d}</p></div>`).join("");
+
+const LG=[
+ ["Statut d'entreprise","SIRET obligatoire pour vendre, et exigé par TikTok Shop France (avec un IBAN au nom de l'entreprise). La micro-entreprise suffit pour démarrer."],
+ ["Sécurité produit (GPSR)","Depuis décembre 2024, chaque fiche doit afficher fabricant, opérateur responsable dans l'UE et avertissements. Si tu vends sous ta marque depuis la Chine, tu es considéré comme le fabricant. Shopify n'a pas de champ prévu : ajoute un bloc à la fiche."],
+ ["IDU déchets électriques","Produit électrique ou à batterie : adhère à un éco-organisme (déchets électriques, et piles si batterie). Il te donne ton identifiant unique (IDU), à afficher dans tes CGV."],
+ ["Marquage CE et notice","Demande au fournisseur les certificats CE (et RoHS) et une notice en français. Sans eux, ne vends pas."],
+ ["Droit de rétractation","14 jours minimum pour le client. Prévois une adresse de retour en Europe, pas en Chine."],
+ ["Pages légales","Mentions légales, CGV, politique de confidentialité, bandeau cookies, délais de livraison réels."]
+];
+$("legalgrid").innerHTML=LG.map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="small mute" style="margin:0">${d}</p></div>`).join("");
+
+const ID=[
+ ["Vends ce qui se rachète","Les filtres de la fontaine transforment une vente juste rentable en client rentable. Propose l'abonnement dès la 1re commande."],
+ ["TikTok Shop + créateurs affiliés","Tu ne paies qu'à la vente : commission plateforme d'environ 9 % (4 % les 60 premiers jours sous conditions) et commission que tu fixes pour les créateurs. Le risque n'est plus la pub payée d'avance."],
+ ["Stock en Europe uniquement","Livraison en 3 à 5 jours depuis un entrepôt UE, au lieu de 12 à 25 jours depuis la Chine. Moins de remboursements, de meilleurs avis."],
+ ["Teste toi-même le produit et l'achat","Les agents IA de la vidéo n'ont jamais pu commander. Toi, si : achète, reçois, filme, et passe une commande sur ton téléphone avant la pub."],
+ ["Fais travailler ton bureau d'agents","Donne cette analyse à Karim et à l'équipe : Mawa écrit la fiche, Victor les angles pub, Jad suit les règles d'arrêt. Tu valides."]
+];
+$("ideas").innerHTML=ID.map(([t,d])=>`<div class="card" style="background:var(--bg)"><h3>${t}</h3><p class="small" style="margin:0">${d}</p></div>`).join("");
+
+const ST=[
+ ["Préparer","Statut et IDU lancés. 2 échantillons commandés en entrepôt UE (environ 60 à 80 €). Certificats CE demandés. Boutique Shopify et pages légales."],
+ ["Créer","Échantillons testés plusieurs jours. 10 vidéos tournées toi-même. Fiche produit pensée pour le mobile. Une commande test sur ton téléphone."],
+ ["Tester","Meta : 20 €/jour, 3 vidéos, 7 jours (environ 140 €). En même temps : TikTok gratuit et ouverture de l'affiliation créateurs."],
+ ["Décider","Applique les règles d'arrêt. Garde le gagnant, monte le budget de 20 % tous les 2 jours s'il reste rentable. Sinon, passe au produit n°2."]
+];
+$("steps").innerHTML=ST.map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="small" style="margin:0">${d}</p></div>`).join("");
+
+const RU=[
+ "Après 30 € dépensés : taux de clic sur le lien sous 0,8 % → change la vidéo, pas le produit.",
+ "Après 300 visiteurs : moins de 4 % d'ajouts au panier → corrige la fiche ou le prix, pas la pub (la leçon de la vidéo).",
+ "Ajouts au panier mais pas d'achats → vérifie livraison, frais cachés, paiement sur mobile.",
+ "100 € dépensés et 0 vente → arrête ce produit.",
+ "Coût par achat sous ta marge avant pub pendant 3 jours → augmente le budget de 20 % maximum tous les 2 jours."
+];
+$("rules").innerHTML=RU.map(r=>`<li>${r}</li>`).join("");
+
+const SRC=[
+ ["Lengow – Top 100 produits TikTok Shop France (août 2026)","https://blog.lengow.com/fr/les-top-100-produits-sur-tiktok-shop-france/"],
+ ["Lengow – Meilleures ventes TikTok Shop Europe (janvier 2026)","https://blog.lengow.com/tiktok-shop-bestsellers-across-europe-in-january-2026/"],
+ ["Lengow – TikTok Shop Europe T2 2026","https://blog.lengow.com/tiktok-shop-europe-q2-2026-e500m-across-four-markets"],
+ ["FastMoss – Top produits TikTok Shop Europe (avril 2026)","https://www.fastmoss.com/blog/tiktok-shop-europe-top-products-april-2026/"],
+ ["Lebesgue – CPM Facebook par pays 2026","https://lebesgue.io/facebook-ads/facebook-cpm-by-country"],
+ ["Hulk Growth – CPM Meta en Europe 2026","https://hulkgrowth.com/blog/meta-ads-cpm-by-country/"],
+ ["Trackbee – Coût des pubs Meta 2026","https://www.trackbee.ai/blog/facebook-ads-cost"],
+ ["Fnac L'Éclaireur – Le marché de la pet tech (baromètre Facco/Odoxa)","https://leclaireur.fnac.com/article/691178-quand-on-aime-on-ne-compte-pas-comment-le-marche-de-la-pet-tech-explose/"],
+ ["Truffaut – Fontaines à eau sans fil","https://www.truffaut.com/fontaine-a-eau-sans-fil.html"],
+ ["PetSafe – Fontaine sans fil HydroSphere","https://www.petsafe.com/fr/p/fontaine-sans-fil-hydrosphere-de-1-7-l/PWW10-18312/?fromPLP=true"],
+ ["Alibaba – Fontaine à batterie avec capteur (prix échantillon)","https://szhldzsw.en.alibaba.com/product/62474484600-920227675/Newest_Battery_Operated_Pet_Drinking_Water_Fountain_with_Infrared_Sensor_Cat_water_fountain.html"],
+ ["Alibaba – Aspirateur matelas UV (prix par quantité)","https://www.alibaba.com/product-introduction/Handheld-Mattress-Vacuum-Cleaner-Powerful-Deep_1601185316865.html"],
+ ["Credoc – Enquête allergies (2007)","https://www.credoc.fr/download/pdf/Sou/Sou2007-1947.pdf"],
+ ["ECHA – Restriction peroxyde d'hydrogène (cosmétiques)","https://echa.europa.eu/ro/cosmetics-restricted-substances/-/legislationlist/details/EU-COSM_PROD-ANX_III_RESTRIC-100.305.869-VSK-5BD24C"],
+ ["Commission européenne – Blanchiment dentaire et peroxyde","https://ec.europa.eu/health/scientific_committees/opinions_layman/en/tooth-whiteners/l-2/6-tooth-whitening-side-effects.htm"],
+ ["euverify – GPSR pour vendeurs Shopify","https://euverify.com/?p=10207"],
+ ["Meetanshi – GPSR et Shopify","https://meetanshi.com/blog/eu-gpsr-for-shopify/"],
+ ["ADEME – Identifiant unique (IDU) des filières REP","https://filieres-rep.ademe.fr/en/identifiant-unique"],
+ ["Projet Celsius – IDU : obtention et affichage","https://projetcelsius.com/blog/identifiant-unique-rep/"],
+ ["Speed-ecom – TikTok Shop France : commission et inscription","https://speed-ecom.eu/blog/tiktok-shop-france-2026-guide-complet-vendre/"],
+ ["La Fabrique du Net – TikTok Shop France","https://www.lafabriquedunet.fr/logiciels/tendances/tiktok-shop-guide-pour-reussir-ses-ventes"],
+ ["Spocket – Avis CJdropshipping, entrepôts et délais","https://www.spocket.co/fr/blogs/presentation-de-cjdropshipping"],
+ ["Energy Connects – Séchoirs chauffants au Royaume-Uni","https://www.energyconnects.com/news/renewables/2022/december/electric-drying-racks-are-flying-off-shelves-in-the-uk"],
+ ["Sourcify – Produits gagnants dropshipping (décembre 2026)","https://www.sourcifyapp.com/guides/produits-gagnants-dropshipping/"]
+];
+$("src").innerHTML=SRC.map(([t,u])=>`<li><a href="${esc(u)}">${esc(t)}</a></li>`).join("");
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
